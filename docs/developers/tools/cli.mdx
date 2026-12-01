@@ -1,13 +1,13 @@
 ---
 title: Acurast CLI
-description: "Install and use the Acurast CLI to create, configure, deploy, and manage apps on Acurast from the command line."
+description: "Acurast CLI reference: every command and flag, browser-wallet or mnemonic signing, prompt-free use by scripts, CI and AI agents, JSON output."
 slug: /developers/tools/cli
 ---
 
 :::tip Which tool should I use?
-- **CLI** — interactive local workflow: `new` / `init` / `deploy` / `live`. Best for getting started and day-to-day deployments.
-- **[SDK](/developers/tools/sdk)** — programmatic deploys from your own TypeScript/JavaScript code (CI, backends, custom flows).
-- **[Deploy Agent](/developers/tools/deploy-agent)** — pay with USDC on Base via x402. Best for AI agents and services without ACU accounts.
+- **CLI**: local workflow, scripts, CI and AI coding agents: `new` / `init` / `deploy` / `status`. Every command runs without prompts.
+- **[SDK](/developers/tools/sdk)**: programmatic deploys from your own TypeScript/JavaScript code (backends, custom flows).
+- **[Deploy Agent](/developers/tools/deploy-agent)**: pay with USDC on Base via x402. Best for agents and services without an ACU account.
 :::
 
 ## Introduction
@@ -16,7 +16,7 @@ The Acurast CLI is a command-line tool to deploy and manage apps on the Acurast 
 
 ## Installation
 
-Install the Acurast CLI globally using npm:
+Requires Node.js 22.13 or newer.
 
 ```bash
 npm install -g @acurast/cli
@@ -25,39 +25,259 @@ npm install -g @acurast/cli
 ## Quick Start
 
 ```bash
-# Create a new project from a template
 acurast new my-project
-
-# Initialize configuration (creates acurast.json and .env)
+cd my-project
 acurast init
-
-# Deploy to Acurast Cloud
 acurast deploy
 ```
+
+`acurast new` asks for a template, `acurast init` asks a few questions and creates `acurast.json` and `.env`. To run the same steps without prompts, see [Scripts and AI agents](#scripts-and-ai-agents).
 
 ## Commands
 
 | Command | Description |
 | --- | --- |
-| `new <project-name>` | Create a new Acurast project from a template |
-| `deploy [project]` | Deploy the current project to the Acurast platform |
+| `new <project-name>` | Create a new project from a template. See [new](#new) |
+| `init` | Create `acurast.json` and `.env`. See [init](#init) |
+| `login` | Log in with your browser wallet (signs a challenge, stores the address, no key). See [Signing](#signing) |
+| `logout` | Forget the stored browser-wallet login |
+| `whoami` | Show the address the CLI uses and whether the browser wallet or the local mnemonic signs |
+| `balance` | Show the balance of the signing account and how much of it is spendable. See [balance](#balance) |
+| `estimate-fee [project]` | Estimate the fee for the current project. `-o json` for scripts |
+| `deploy [project]` | Deploy the current project. See [deploy](#deploy) |
 | `deploy vps` | Deploy an SSH-able VPS on an Acurast processor, exposed via the Acurast tunnel |
-| `estimate-fee [project]` | Estimate the fee for the current project |
-| `deployments [arg]` | List, view, and manage deployments |
+| `status <deployment-id>` | Show where a deployment stands on chain. See [status](#status) |
+| `deployments [arg]` | List, view, and manage deployments. See [Deployment Management](#deployment-management) |
 | `cancel <deployment-id>` | Cancel (deregister) a deployment on-chain and return any unused locked funds |
 | `live [project]` | Run your project on a live-code-processor in real time |
-| `init` | Create an `acurast.json` and `.env` file |
-| `devtools <deployment-id>` | Request a DevTools view key and open the DevTools URL |
-| `login` | Log in with your browser wallet (signs a challenge and stores the address) |
-| `logout` | Log out of the CLI (forget the stored browser-wallet address) |
-| `whoami` | Show the wallet address the CLI is logged in with |
+| `devtools <deployment-id>` | Request a DevTools view key and print the DevTools URL |
 | `open` | Open Acurast resources in your browser |
 | `help [command]` | Display help for a command |
 
-### Options
+Global options: `-v`, `--version` prints the version, `-h`, `--help` prints help for any command.
 
-- `-v`, `--version` — Output the version number
-- `-h`, `--help` — Display help for a command
+### new
+
+```bash
+acurast new my-app --template nodejs
+```
+
+| Flag | Description |
+| --- | --- |
+| `-t`, `--template <template>` | Template to use: `nodejs`, `cargo` or `blank`. Skips the template prompt |
+
+### init
+
+```bash
+acurast init --non-interactive --network canary --signing browser --duration 1m
+```
+
+Every prompt has a flag. With `--non-interactive`, missing values fall back to the defaults below.
+
+| Flag | Description | Default with `--non-interactive` |
+| --- | --- | --- |
+| `--non-interactive` | Never prompt | |
+| `--name <name>` | Project name | `name` from `package.json`, else the folder name |
+| `--network <network>` | `mainnet`, `canary` or `devnet` | `mainnet` |
+| `--signing <method>` | `browser`: sign with your wallet via `acurast login`, no key stored. `mnemonic`: generate a key into `.env` | `mnemonic` |
+| `--duration <duration>` | Run once for this long, e.g. `1m`, `5min`, `2h` | `1m` |
+| `--interval <duration>` | Run repeatedly at this interval, e.g. `5min`. Needs `--executions` | |
+| `--executions <n>` | How many times to run with `--interval` | |
+| `--file <path>` | Bundled JavaScript file to run | `main` from `package.json`, else `dist/bundle.js` |
+
+Rules (each violation exits with `1`):
+
+- `--duration` and `--interval` cannot be combined.
+- `--executions` needs `--interval`. With `--non-interactive`, `--interval` needs `--executions`.
+- If `acurast.json` already exists, `init` only completes `.env`. Passing `--name`, `--network`, `--duration`, `--interval`, `--executions` or `--file` is then an error: edit `acurast.json` instead.
+- `--signing browser` while `ACURAST_MNEMONIC` is set prints a note: the mnemonic still signs. See [Precedence](#precedence).
+
+### deploy
+
+```bash
+acurast deploy --non-interactive --output json --exit-early
+```
+
+| Flag | Description |
+| --- | --- |
+| `-d`, `--dry-run` | Run the deploy steps without deploying |
+| `-o`, `--output <format>` | `text` (default) or `json`: one JSON object per line on stdout for each step |
+| `--exit-early` | Exit as soon as the deployment is submitted instead of waiting for it to finish. There is no short form |
+| `-n`, `--non-interactive` | Do not ask for any input |
+| `-u`, `--only-upload` | Only upload to IPFS and quit |
+| `--min-memory <size>` | Minimum total RAM, e.g. `4GB`, `512MiB` |
+| `--min-storage <size>` | Minimum available storage, e.g. `64GB` |
+| `--min-cpu-score <n>` | Minimum CPU single-core benchmark score |
+| `--min-cpu-multi-score <n>` | Minimum CPU multi-core benchmark score |
+
+`deploy` refuses a deployment whose maximum lock is above the spendable balance of the signing account (free minus frozen funds; transaction fees come on top). Top up the account, or lower `maxCostPerExecution`, the number of executions or the duration.
+
+### balance
+
+```bash
+acurast balance --network canary
+acurast balance --network canary -o json
+```
+
+| Flag | Description |
+| --- | --- |
+| `-n`, `--network <network>` | `mainnet` (default), `canary` or `devnet` |
+| `-o`, `--output <format>` | `text` (default) or `json` |
+
+Text output:
+
+```text
+<address> holds 12.5 cACU on canary (10 cACU spendable, the rest is frozen)
+```
+
+JSON output:
+
+```json
+{"address":"<address>","network":"canary","balance":12.5,"spendable":10,"symbol":"cACU"}
+```
+
+### status
+
+`status` reads a deployment from the chain: its state, how many phones acknowledged it, executions reported and the budget still locked. It works without the local deployment file.
+
+```bash
+acurast status 123456 --network canary
+acurast status "Acurast:<owner-address>:123456" --network canary -o json
+```
+
+| Argument / flag | Description |
+| --- | --- |
+| `<deployment-id>` | The deployment number (a deployment of the signing account), or `Acurast:<owner>:<number>` |
+| `-n`, `--network <network>` | `mainnet`, `canary` or `devnet`. Default: the network in the local deployment file, else `mainnet` |
+| `-o`, `--output <format>` | `text` (default) or `json` |
+
+Text output:
+
+```text
+Deployment Acurast:<owner-address>:123456 on canary
+State:    assigned (1 of 1 phones acknowledged)
+Schedule: running, 2026-01-01T12:00:00.000Z to 2026-01-01T12:01:00.000Z
+Phone:    <processor-address>, acknowledged, 0 of 1 executions reported
+Budget:   0.01 cACU still locked (cancel returns what is unused)
+Hub:      https://hub.acurast.com/job-detail/acurast-<owner-address>-123456
+```
+
+JSON output (one line, formatted here for reading):
+
+```json
+{
+  "id": "Acurast:<owner-address>:123456",
+  "network": "canary",
+  "state": "assigned",
+  "replicas": 1,
+  "acknowledged": 1,
+  "phase": "running",
+  "startTime": "2026-01-01T12:00:00.000Z",
+  "endTime": "2026-01-01T12:01:00.000Z",
+  "processors": [
+    {
+      "address": "<processor-address>",
+      "acknowledged": true,
+      "executionsReported": 0,
+      "executionsTotal": 1
+    }
+  ],
+  "budgetLeft": 0.01,
+  "symbol": "cACU",
+  "hub": "https://hub.acurast.com/job-detail/acurast-<owner-address>-123456"
+}
+```
+
+`phase` is `not started`, `running` or `ended`. Once a deployment has started and no phone is listed, the text output adds a `Note:` line explaining why: a phone that finished its executions is removed from `processors`. A locked budget (`budgetLeft`) below the amount locked at deploy time means executions were paid.
+
+## Signing
+
+Transactions (`deploy`, `cancel`, `deployments --cleanup`, `deployments <id> --update-env-vars`, `deployments update script` and `deployments update editor`) are signed in one of two ways:
+
+| Method | Setup | Where the key lives |
+| --- | --- | --- |
+| Browser wallet | `acurast login` | In your wallet. The CLI stores the address, no key, and opens the wallet for every transaction |
+| Mnemonic | `ACURAST_MNEMONIC` in `.env` | On disk, in `.env`. The CLI signs without asking |
+
+`balance`, `estimate-fee`, `status` and `deployments ls` sign nothing; they only need the address.
+
+```bash
+acurast login
+acurast login --project
+acurast whoami
+acurast logout
+acurast logout --project
+acurast logout --all
+```
+
+| Command | Effect |
+| --- | --- |
+| `login` | Global login, stored in `~/.acurast`, used by every project |
+| `login --project` | Login pinned to the current project, stored in `./.acurast` |
+| `whoami` | Prints the login, the signing mode, its source and `Signs as: <address>`, the account that actually signs |
+| `logout` | Removes the global login |
+| `logout --project` | Removes only the project login |
+| `logout --all` | Removes both |
+
+A login expires after 14 days; run `acurast login` again.
+
+### Precedence
+
+When more than one method is set up, the first match wins:
+
+1. `ACURAST_SIGNING_MODE=local` or `ACURAST_SIGNING_MODE=remote` (explicit override; `local` is the mnemonic, `remote` is the browser wallet)
+2. Project login (`acurast login --project`): browser wallet
+3. `ACURAST_MNEMONIC` in `.env`: mnemonic
+4. Global login (`acurast login`): browser wallet
+
+A global login does not override a mnemonic in `.env`. To sign with the browser wallet in a project that has `ACURAST_MNEMONIC` set, remove the variable or run `acurast login --project`. Run `acurast whoami` and read the `Signs as:` line: with a mnemonic in `.env` and a global login, it shows the address of the mnemonic, not of the login.
+
+With the browser wallet, the CLI prints `You are signing: <description>` before the wallet prompt of every transaction other than `deploy` (cancel, cleanup, environment variable update, script update, editor transfer).
+
+## Scripts and AI agents
+
+CI pipelines and coding agents can drive the CLI without a terminal. No command below prompts:
+
+```bash
+acurast new my-app --template nodejs
+cd my-app
+acurast init --non-interactive --network canary --signing browser --duration 1m
+acurast login
+acurast whoami
+acurast balance --network canary -o json
+acurast estimate-fee -o json
+acurast deploy --non-interactive --dry-run
+acurast deploy --non-interactive --output json --exit-early
+acurast status <deployment-id> --network canary -o json
+acurast deployments ls --network canary -o json
+acurast cancel <deployment-id> --network canary
+```
+
+For repeated runs, replace `--duration 1m` with `--interval 5min --executions 12`.
+
+| Topic | Behavior |
+| --- | --- |
+| Exit codes | `0` = success, `1` = failure |
+| Errors | The message goes to stderr. With `-o json`, stdout stays JSON and its last line is `{"error": "<message>"}` |
+| JSON output | `-o json` (`--output json`) on `balance`, `estimate-fee`, `deploy`, `deploy vps`, `status`, `deployments ls` and `deployments <id>` |
+| Signing with a person | `--signing browser` plus `acurast login`: the agent holds no key and a person approves every transaction in the wallet. `acurast login` opens a browser, so the user has to be present |
+| Signing unattended | `ACURAST_MNEMONIC` in a git-ignored `.env`. Use a dedicated wallet with a small balance: the balance is the spending limit. `init --non-interactive` without `--signing browser` generates such a key |
+| Spending guard | `deploy` exits with `1` before signing when the deployment could lock more than the spendable balance |
+| Test network | Use `--network canary` first. Canary cACU is free from the [faucet](https://faucet.acurast.com) |
+| Cleanup | `acurast cancel <deployment-id>` or `acurast deployments --cleanup` returns unused locked funds |
+
+### Agent skill
+
+The CLI repository ships a skill for Claude Code, Codex and other agents that read `SKILL.md`:
+
+```bash
+npx skills add Acurast/acurast-cli
+```
+
+### Docs for LLMs
+
+- [llms.txt](https://docs.acurast.com/llms.txt): one line per docs page
+- [llms-full.txt](https://docs.acurast.com/llms-full.txt): all docs in one file
 
 ## Configuration
 
@@ -131,6 +351,7 @@ This file defines your deployment parameters. Example:
 | `mutability` | `"Immutable"` (default) or `"Mutable"` — controls whether the deployment can be modified after creation |
 | `reuseKeysFrom` | Reuse keys from a previous mutable deployment. Format: `["Acurast", "address", deploymentId]` |
 
+
 ### .env
 
 Stores secrets and environment variables:
@@ -144,7 +365,8 @@ ACURAST_MNEMONIC=abandon abandon about ...
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `ACURAST_MNEMONIC` | Yes | Mnemonic for the deployer account. Must have ACU (or cACU on canary). Claim cACU on the [faucet](https://faucet.acurast.com) |
+| `ACURAST_MNEMONIC` | Only without `acurast login` | Mnemonic for the deployer account. Not created by `init --signing browser`. See [Signing](#signing). The account must hold ACU (or cACU on canary). Claim cACU on the [faucet](https://faucet.acurast.com) |
+| `ACURAST_SIGNING_MODE` | No | `local` (mnemonic) or `remote` (browser wallet). Overrides the [precedence](#precedence) |
 | `ACURAST_IPFS_URL` | No | IPFS gateway URL (e.g., `https://api.pinata.cloud`) |
 | `ACURAST_IPFS_API_KEY` | No | API key for the IPFS gateway. [Register here](https://pinata.cloud/) |
 | `ACURAST_RPC` | No | Custom RPC URL |
@@ -181,28 +403,40 @@ acurast deployments <id> --update-env-vars
 
 ## Deployment Management
 
+`deployments` takes `-n`, `--network <network>` (`mainnet` default, `canary` or `devnet`). `cancel` takes the same `--network` values.
+
 ### Listing and Viewing
 
 ```bash
-# List all deployments
 acurast deployments ls
-
-# List deployments on canary network
 acurast deployments ls --network canary
-
-# View a specific deployment
+acurast deployments ls --network canary -o json
 acurast deployments <id>
+acurast deployments <id> -o json
 ```
 
-### Cleanup
+| Command | JSON output with `-o json` |
+| --- | --- |
+| `deployments ls` | Array of `{"id": <number>, "registered": "<block time>"}` |
+| `deployments <id>` | Object with the keys `hub`, `deployment` and `assignments` |
+
+For the on-chain state of one deployment, use [`status`](#status).
+
+### Cancel and Cleanup
+
+Both return unused locked funds.
 
 ```bash
-# Clean up old, finished deployments and return unused funds
+acurast cancel <id> --network canary
 acurast deployments --cleanup
-
-# Clean up a specific deployment
 acurast deployments <id> --cleanup
 ```
+
+| Command | Effect |
+| --- | --- |
+| `cancel <id>` | Cancel one deployment by its number |
+| `deployments --cleanup` | Remove all old, finished deployments |
+| `deployments <id> --cleanup` | Remove one deployment |
 
 ### Updating Mutable Deployments
 

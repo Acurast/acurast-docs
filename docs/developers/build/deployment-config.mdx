@@ -5,7 +5,7 @@ slug: /developers/build/deployment-config
 
 Every Acurast project has an `acurast.json` file that describes how the deployment should run: which script to execute, which network to target, how many processors, how long, and under which limits. This page is the full field reference.
 
-You can create it interactively with `acurast init` — see the **[CLI docs](/developers/tools/cli)** for the command walkthrough.
+Create it with `acurast init`, interactively or with flags (`acurast init --non-interactive`). See the **[CLI docs](/developers/tools/cli#init)** for the flags.
 
 ## Example
 
@@ -86,7 +86,7 @@ ACURAST_MNEMONIC=abandon abandon about ...
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `ACURAST_MNEMONIC` | Yes | Mnemonic for the deployer account. Must have ACU (or cACU on canary). Claim cACU on the [faucet](https://faucet.acurast.com) |
+| `ACURAST_MNEMONIC` | Only without `acurast login` | Mnemonic for the deployer account. Not needed when signing with a browser wallet, see [Signing](/developers/tools/cli#signing). The account must hold ACU (or cACU on canary). Claim cACU on the [faucet](https://faucet.acurast.com) |
 | `ACURAST_IPFS_URL` | No | IPFS gateway URL (e.g., `https://api.pinata.cloud`) |
 | `ACURAST_IPFS_API_KEY` | No | API key for the IPFS gateway. [Register here](https://pinata.cloud/) |
 | `ACURAST_RPC` | No | Custom RPC URL |

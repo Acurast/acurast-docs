@@ -181,7 +181,7 @@ module.exports = async function createConfig() {
         includeBlog: false,
         excludeImports: true,
         removeDuplicateHeadings: true,
-        rootContent: `Acurast is the Real Decentralized Compute Network — scalable, secure, and powered by smartphones. It uses Trusted Execution Environments (TEEs) on mobile devices to provide verifiable and confidential computation. Developers deploy serverless workloads (including LLMs) via the Acurast CLI. Compute Providers earn rewards by running a processor app on their phones. The network is secured by staked compute and the ACU token.`,
+        rootContent: `Acurast is the Real Decentralized Compute Network: scalable, secure, and powered by smartphones. It uses the Trusted Execution Environments (TEEs) of phones to provide verifiable and confidential computation. Developers deploy serverless workloads (including LLMs) via the Acurast CLI. Compute Providers earn rewards by running a processor app on their phones. The network is secured by staked compute and the ACU token.`,
       },
     ], [
       "@docusaurus/plugin-client-redirects",
