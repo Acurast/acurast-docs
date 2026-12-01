@@ -85,6 +85,13 @@ Every prompt has a flag. With `--non-interactive`, missing values fall back to t
 | `--executions <n>` | How many times to run with `--interval` | |
 | `--file <path>` | Bundled JavaScript file to run | `main` from `package.json`, else `dist/bundle.js` |
 
+Rules (each violation exits with `1`):
+
+- `--duration` and `--interval` cannot be combined.
+- `--executions` needs `--interval`. With `--non-interactive`, `--interval` needs `--executions`.
+- If `acurast.json` already exists, `init` only completes `.env`. Passing `--name`, `--network`, `--duration`, `--interval`, `--executions` or `--file` is then an error: edit `acurast.json` instead.
+- `--signing browser` while `ACURAST_MNEMONIC` is set prints a note: the mnemonic still signs. See [Precedence](#precedence).
+
 ### deploy
 
 ```bash
@@ -103,7 +110,7 @@ acurast deploy --non-interactive --output json --exit-early
 | `--min-cpu-score <n>` | Minimum CPU single-core benchmark score |
 | `--min-cpu-multi-score <n>` | Minimum CPU multi-core benchmark score |
 
-`deploy` refuses a deployment that could lock more than the spendable balance of the signing account (frozen funds do not count). Top up the account, or lower `maxCostPerExecution`, the number of executions or the duration.
+`deploy` refuses a deployment whose maximum lock is above the spendable balance of the signing account (free minus frozen funds; transaction fees come on top). Top up the account, or lower `maxCostPerExecution`, the number of executions or the duration.
 
 ### balance
 
@@ -181,7 +188,7 @@ JSON output (one line, formatted here for reading):
 }
 ```
 
-`phase` is `not started`, `running` or `ended`. A phone that finished its executions is removed from `processors`. A `budgetLeft` below the amount locked at deploy time means executions were paid.
+`phase` is `not started`, `running` or `ended`. Once a deployment has started and no phone is listed, the text output adds a `Note:` line explaining why: a phone that finished its executions is removed from `processors`. A locked budget (`budgetLeft`) below the amount locked at deploy time means executions were paid.
 
 ## Signing
 
@@ -207,7 +214,7 @@ acurast logout --all
 | --- | --- |
 | `login` | Global login, stored in `~/.acurast`, used by every project |
 | `login --project` | Login pinned to the current project, stored in `./.acurast` |
-| `whoami` | Prints the address, the signing mode and its source |
+| `whoami` | Prints the login, the signing mode, its source and `Signs as: <address>`, the account that actually signs |
 | `logout` | Removes the global login |
 | `logout --project` | Removes only the project login |
 | `logout --all` | Removes both |
@@ -223,9 +230,9 @@ When more than one method is set up, the first match wins:
 3. `ACURAST_MNEMONIC` in `.env`: mnemonic
 4. Global login (`acurast login`): browser wallet
 
-A global login does not override a mnemonic in `.env`. To sign with the browser wallet in a project that has `ACURAST_MNEMONIC` set, remove the variable or run `acurast login --project`. Run `acurast whoami` to confirm which account signs.
+A global login does not override a mnemonic in `.env`. To sign with the browser wallet in a project that has `ACURAST_MNEMONIC` set, remove the variable or run `acurast login --project`. Run `acurast whoami` and read the `Signs as:` line: with a mnemonic in `.env` and a global login, it shows the address of the mnemonic, not of the login.
 
-With the browser wallet, the CLI prints `You are signing: ...` before each wallet prompt.
+With the browser wallet, the CLI prints `You are signing: <description>` before the wallet prompt of every transaction other than `deploy` (cancel, cleanup, environment variable update, script update, editor transfer).
 
 ## Scripts and AI agents
 
@@ -396,7 +403,7 @@ acurast deployments <id> --update-env-vars
 
 ## Deployment Management
 
-`deployments` takes `-n`, `--network <network>` (`mainnet` default, `canary` or `devnet`). `cancel` takes `mainnet` (default) or `canary`.
+`deployments` takes `-n`, `--network <network>` (`mainnet` default, `canary` or `devnet`). `cancel` takes the same `--network` values.
 
 ### Listing and Viewing
 

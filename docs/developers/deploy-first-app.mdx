@@ -145,18 +145,56 @@ tutorial % acurast
 
 Usage: acurast [options] [command]
 
-A cli to interact with the Acurast Network.
+A cli to interact with the Acurast Cloud.
 
 Options:
-  -v, --version               output the version number
-  -h, --help                  display help for command
+  -v, --version                       output the version number
+  -h, --help                          display help for command
 
 Commands:
-  deploy [options] [project]  Deploy the current project to the Acurast platform.
-  init                        Create an acurast.json and .env file
-  live [options] [project]    Run the code in a live code environment on a remote processor
-  open                        Open Acurast websites in your browser
-  help [command]              display help for command
+  deploy [options] [project]          Deploy the current project to the Acurast
+                                      platform.
+  init [options]                      Create an acurast.json and .env file
+  deployments [options] [arg]         Manage deployments
+  cancel [options] <deployment-id>    Cancel (deregister) a deployment on-chain
+                                      and return any unused locked funds.
+  live [options] [project]            Run the code in a live code environment on
+                                      a remote processor
+  login [options]                     Log in with your browser wallet. Opens the
+                                      Acurast Hub, asks you to sign a challenge,
+                                      and stores your address.
+  logout [options]                    Log out of the Acurast CLI (forget the
+                                      stored browser-wallet address)
+  whoami                              Show the wallet address the CLI is logged
+                                      in with (if any).
+  open                                Open Acurast websites in your browser
+  new [options] <project-name>        Create a new Acurast project from a
+                                      template
+  estimate-fee [options] [project]    Estimate the fees for the specified
+                                      project deployment.
+  devtools [options] <deployment-id>  Request a DevTools view key for a
+                                      deployment and print the URL.
+  balance [options]                   Show the balance of the account the CLI
+                                      signs with (browser login or
+                                      ACURAST_MNEMONIC) and how much of it is
+                                      spendable.
+  status [options] <deployment-id>    Show where a deployment stands on chain:
+                                      matched, acknowledged by phones,
+                                      executions reported, budget left.
+  help [command]                      display help for command
+
+Scripts and AI agents (no prompts, exit code 0 = success, 1 = failure, errors on stderr):
+  acurast new my-app --template nodejs
+  acurast init --non-interactive --network canary --signing browser --duration 1m
+  acurast login                          browser wallet approves every transaction, no key on disk
+  acurast balance --network canary -o json
+  acurast estimate-fee -o json           market price and how many phones match
+  acurast deploy --non-interactive --output json --exit-early
+  acurast status <deployment-id> --network canary -o json   matched, acknowledged, executions, budget left
+  acurast deployments ls --network canary -o json
+  acurast cancel <deployment-id> --network canary    returns unused locked funds
+
+Docs for LLMs: https://docs.acurast.com/llms.txt (index), https://docs.acurast.com/llms-full.txt (everything)
 ```
 
 ### Adding Acurast Config to the Project
