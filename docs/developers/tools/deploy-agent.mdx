@@ -4,7 +4,7 @@ description: "Deploy Acurast jobs or an SSH-reachable VPS by paying with USDC on
 slug: /developers/tools/deploy-agent
 ---
 
-:::tip Which tool should I use?
+:::tip[Which tool should I use?]
 - **[CLI](/developers/tools/cli)** — interactive local workflow with ACU.
 - **[SDK](/developers/tools/sdk)** — programmatic deploys from TypeScript/JavaScript with ACU.
 - **Deploy Agent** — pay with USDC on Base via x402. Best for AI agents and services without ACU accounts.
@@ -412,7 +412,7 @@ Then forever after just:
 ssh <hash>.acu.run
 ```
 
-:::note Key-only auth
+:::note[Key-only auth]
 The tunnel bundle runs dropbear with `-s -g` (no password auth advertised).
 If `SSH_AUTHORIZED_KEY` fails to reach the processor for any reason the job
 aborts rather than exposing a password-authenticated shell.
@@ -499,7 +499,7 @@ recipe keeps working for shell access.
 
 ## Full job specification
 
-:::tip Generate job specification
+:::tip[Generate job specification]
 The easiest way to craft a job specification as JSON is using the [Acurast CLI](/developers/tools/cli) with the extra argument `--only-upload` to just output the IPFS URL:
 
 ```shell

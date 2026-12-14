@@ -115,7 +115,7 @@ The configuration above will start the Acurast node with the following options:
 - `--database=rocksdb` - specifies the database type
 - `--pruning=archive` - specifies the pruning mode, change `archive` to the number of blocks to keep if you want to prune the database
 
-:::info RPC access is local by default
+:::info[RPC access is local by default]
 The `127.0.0.1:9934:9934` port mapping exposes RPC only on the node host's loopback interface. Do not replace it with `9934:9934`, which listens on all host interfaces. If remote RPC access is required, use an authenticated reverse proxy and firewall, and keep `--rpc-methods safe` enabled.
 :::
 
@@ -220,7 +220,7 @@ Any wallet can be used instead of subkey, for example an account from the Polkad
 
 Generating the session key requires temporarily enabling unsafe RPC methods.
 
-:::warning Keep unsafe RPC private
+:::warning[Keep unsafe RPC private]
 Never enable `--rpc-methods unsafe` while RPC is reachable from the internet. Keep the `127.0.0.1:9934:9934` mapping, do not forward port `9934` through a reverse proxy, and use a firewall to block inbound access as defense in depth. CORS is not an access control mechanism.
 
 For remote administration, connect to the node host over SSH and run the RPC call there, or create an SSH tunnel with `ssh -L 9934:127.0.0.1:9934 user@node-host` and call `http://localhost:9934` from the administration machine.
