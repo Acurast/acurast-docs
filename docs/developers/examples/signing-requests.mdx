@@ -19,7 +19,7 @@ Node.js runtime, and the three details that trip people up:
 2. `secp256r1.sign()` does **not** hash. Pass a 32-byte SHA-256 digest.
 3. The signature is raw `r || s` (64 bytes), not DER.
 
-:::caution Don't use `_STD_.chains.substrate.signer` for this
+:::caution[Don't use `_STD_.chains.substrate.signer` for this]
 `_STD_.chains.substrate.signer.setSigner('SECP256R1')` throws
 `Unknown Substrate signer SECP256R1`. That API selects the key used for
 Substrate **extrinsics**, and its curve ids are `'P256'`, `'SECP256K1'`,
@@ -134,7 +134,7 @@ set of public keys assigned to it. Two ways to get them:
   endpoint on start with its `getPublicKeys()`, and have the server cross-check
   the key against the on-chain match record before storing it.
 
-:::warning Match records are cleaned up
+:::warning[Match records are cleaned up]
 When a deployment ends and is cleaned up, its match records (including
 `pubKeys`) are removed from chain state. Harvest and persist the keys you need
 **while the deployment is active**. Do not rely on reading them back later.
