@@ -23,7 +23,7 @@ default, or HTTP/2-over-TLS if QUIC is blocked, and the node forwards public
 end user TCP byte streams to a registered processor based on the SNI sent by
 the end user.
 
-The server owns **four ports**:
+The server listens on **three ports**:
 
 | Port (default) | Protocol | Role |
 | --- | --- | --- |
@@ -60,6 +60,9 @@ All flags below take effect only when `--tunnel` is also set.
 | `--tunnel-acme-domain <DOMAIN>` | _none_ | Domain to provision via ACME TLS-ALPN-01 (e.g. `relay.example.com`). |
 | `--tunnel-acme-creds-path <PATH>` | `server_acme_creds.json` | Path used to persist ACME account credentials between runs. |
 | `--tunnel-acme-renew-days <N>` | `30` | Trigger background ACME renewal this many days before expiry. |
+| `--tunnel-acme-email <EMAIL>` | _none_ | Contact email for the ACME account registration. |
+| `--tunnel-acme-staging` | _off_ | Use the Let's Encrypt staging environment, for testing. |
+| `--tunnel-domain-suffixes <SUFFIX>` | _none_ | Only accept clients whose domain ends with this suffix. Can be repeated. Without it, all domains are accepted. |
 
 ## Listener roles
 
@@ -81,12 +84,12 @@ Use the following docker image:
 <Tabs groupId="tunnel-docker-image">
   <TabItem value="mainnet" label="Mainnet" default>
 
-  `acurast/node-mainnet:acurast-v0.26.7`
+  `acurast/node-mainnet:acurast-v0.27.4`
   
   </TabItem>
   <TabItem value="canary" label="Canary">
 
-  `acurast/node-canary:acurast-v0.26.7`
+  `acurast/node-canary:acurast-v0.28.1`
 
   </TabItem>
 </Tabs>
@@ -99,8 +102,9 @@ An example `docker-compose.yml` for a Acurast Tunnel enabled deployment:
 ```yaml
 services:
   node:
-    image: acurast/node-mainnet:acurast-v0.26.7
+    image: acurast/node-mainnet:acurast-v0.27.4
     restart: always
+    stop_grace_period: 120s
     command: "--chain /node/chain-specs/acurast-mainnet-parachain-3396-raw.json \
       --base-path /node/data \
       --bootnodes /ip4/82.220.91.112/tcp/30335/ws/p2p/12D3KooWMJM3htCon6tQ6FzRuWkxtwEkd3i5awZitdTviWwJX3KY \
@@ -109,7 +113,7 @@ services:
       --rpc-external \
       --rpc-methods safe \
       --rpc-cors all \
-      --name MyNode \ # choose an appropriate name here
+      --name MyNode \
       --telemetry-url \"wss://telemetry.polkadot.io/submit/ 0\" \
       --database=rocksdb \
       --pruning=archive \
@@ -145,8 +149,9 @@ services:
 ```yaml
 services:
   node:
-    image: acurast/node-canary:acurast-v0.26.7
+    image: acurast/node-canary:acurast-v0.28.1
     restart: always
+    stop_grace_period: 120s
     command: "--chain /node/chain-specs/acurast-kusama-parachain-2239-raw.json \
       --base-path /node/data \
       --bootnodes /ip4/57.129.99.69/tcp/30334/ws/p2p/12D3KooWKrSDeVQ4tVQ1eGjqVAhAW3cgMQFHNCBbJrpmupEvdD4A \
@@ -155,7 +160,7 @@ services:
       --rpc-external \
       --rpc-methods safe \
       --rpc-cors all \
-      --name MyNode \ # choose an appropriate name here
+      --name MyNode \
       --telemetry-url \"wss://telemetry.polkadot.io/submit/ 0\" \
       --database=rocksdb \
       --pruning=archive \
@@ -186,6 +191,8 @@ services:
 ```
   </TabItem>
 </Tabs>
+
+Replace `MyNode` and `relay.acurast.example.com` with your own node name and relay hostname.
 
 ### Volume layout
 
@@ -285,7 +292,7 @@ Expected log sequence on a clean first start:
 
 ```
 ROUTER: API 0.0.0.0:4433 | PUB 0.0.0.0:443
-TLS: cert at /node/certs/server_cert.pem is expired or missing, provisioning via ACME
+TLS: cert at /node/acme/server_cert.pem is expired or missing, provisioning via ACME
 ACME: provisioning server cert for relay.acurast.example.com
 ACME: provisioned cert valid until <timestamp>
 ```

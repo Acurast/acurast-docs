@@ -18,12 +18,12 @@ Download the Acurast chain spec from the Acurast GitHub repository:
 <Tabs groupId="network">
   <TabItem value="mainnet" label="Mainnet" default>
 
-[Acurast Mainnet chain spec](https://github.com/Acurast/acurast-substrate/blob/acurast-v0.27.3/chain-specs/acurast-mainnet-parachain-3396-raw.json)
+[Acurast Mainnet chain spec](https://github.com/Acurast/acurast-substrate/blob/acurast-v0.27.4/chain-specs/acurast-mainnet-parachain-3396-raw.json)
 
   </TabItem>
   <TabItem value="canary" label="Canary">
 
-[Acurast Canary chain spec](https://github.com/Acurast/acurast-substrate/blob/acurast-v0.27.3/chain-specs/acurast-kusama-parachain-2239-raw.json)
+[Acurast Canary chain spec](https://github.com/Acurast/acurast-substrate/blob/acurast-v0.28.1/chain-specs/acurast-kusama-parachain-2239-raw.json)
 
   </TabItem>
 </Tabs>
@@ -43,7 +43,7 @@ In the `docker-compose.yml` file, put the following content:
 ```yml
 services:
   node:
-    image: "acurast/node-mainnet:acurast-v0.27.3"
+    image: "acurast/node-mainnet:acurast-v0.27.4"
     stop_grace_period: 120s
     command: "--chain /node/chain-specs/acurast-mainnet-parachain-3396-raw.json \
       --base-path /node/data \
@@ -52,7 +52,7 @@ services:
       --rpc-port 9934 \
       --rpc-external \
       --rpc-methods safe \
-      --name MyNode \ # choose an appropriate name here
+      --name MyNode \
       --telemetry-url \"wss://telemetry.polkadot.io/submit/ 0\" \
       --database=rocksdb \
       --pruning=archive"
@@ -73,7 +73,7 @@ services:
 ```yml
 services:
   node:
-    image: "acurast/node-canary:acurast-v0.27.3"
+    image: "acurast/node-canary:acurast-v0.28.1"
     stop_grace_period: 120s
     command: "--chain /node/chain-specs/acurast-kusama-parachain-2239-raw.json \
       --base-path /node/data \
@@ -82,7 +82,7 @@ services:
       --rpc-port 9934 \
       --rpc-external \
       --rpc-methods safe \
-      --name MyNode \ # choose an appropriate name here
+      --name MyNode \
       --telemetry-url \"wss://telemetry.polkadot.io/submit/ 0\" \
       --database=rocksdb \
       --pruning=archive"
@@ -110,7 +110,7 @@ The configuration above will start the Acurast node with the following options:
 - `--rpc-port` - specifies the RPC port for the node
 - `--rpc-external` - allows access to the RPC interface from outside the container; the Docker port mapping above restricts host access to localhost
 - `--rpc-methods safe` - allows only safe RPC methods
-- `--name` - the name of the node
+- `--name` - the name of the node, replace `MyNode` with your own
 - `--telemetry-url` - The telemetry URL, the node will send telemetry data to [telemetry.polkadot.io](https://telemetry.polkadot.io/#/0xce7681fb12aa8f7265d229a9074be0ea1d5e99b53eedcec2deade43857901808) under the configured `name`
 - `--database=rocksdb` - specifies the database type
 - `--pruning=archive` - specifies the pruning mode, change `archive` to the number of blocks to keep if you want to prune the database
